@@ -12,33 +12,62 @@ const contactSchema = z.object({
   name: z.string().min(2, "Please enter your name."),
   company: z.string().optional(),
   email: z.string().email("Please enter a valid email address."),
-  phone: z.string().optional(),
-  service: z.string().min(1, "Please select a service."),
-  budget: z.string().min(1, "Please select a budget range."),
-  message: z.string().min(10, "Please tell us a bit about your project (at least 10 characters)."),
+  phone: z.string().min(10, "Please enter a valid phone number."),
+  service: z.string().min(1, "Please select or enter a service."),
+  customService: z.string().optional(),
+  budget: z.number().min(10000, "Minimum budget is ₹10,000").max(10000000, "Maximum budget is ₹1,00,00,000"),
+  message: z.string().optional(),
 });
 
 type ContactFormData = z.infer<typeof contactSchema>;
 
 export function ContactForm() {
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+  const [budgetValue, setBudgetValue] = useState(500000); // Default ₹5,00,000
+  const [showCustomService, setShowCustomService] = useState(false);
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<ContactFormData>({
     resolver: zodResolver(contactSchema),
     defaultValues: {
       service: "Custom Software Development",
-      budget: "$10k – $50k",
+      budget: 500000,
+      message: "",
     },
   });
+
+  const selectedService = watch("service");
+
+  // Update budget in form when slider changes
+  const handleBudgetChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = parseInt(e.target.value);
+    setBudgetValue(value);
+    setValue("budget", value);
+  };
+
+  // Format currency in Indian Rupee format
+  const formatINR = (amount: number) => {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    }).format(amount);
+  };
 
   const onSubmit = async (data: ContactFormData) => {
     setStatus("submitting");
     try {
+      // Determine final service value
+      const finalService = data.service === "Other (Custom)" && data.customService 
+        ? data.customService 
+        : data.service;
+
       const response = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
         headers: {
@@ -50,10 +79,10 @@ export function ContactForm() {
           name: data.name,
           company: data.company || "Not provided",
           email: data.email,
-          phone: data.phone || "Not provided",
-          service: data.service,
-          budget: data.budget,
-          message: data.message,
+          phone: data.phone,
+          service: finalService,
+          budget: formatINR(data.budget),
+          message: data.message || "No message provided",
           subject: `New Contact Form Submission from ${data.name}`,
           from_name: "WIFRIT Website",
         }),
@@ -64,6 +93,8 @@ export function ContactForm() {
       if (result.success) {
         setStatus("success");
         reset();
+        setBudgetValue(500000);
+        setShowCustomService(false);
         // Auto-hide success message after 5 seconds
         setTimeout(() => setStatus("idle"), 5000);
       } else {
@@ -145,71 +176,112 @@ export function ContactForm() {
         {/* Phone */}
         <div>
           <label htmlFor="cf-phone" className="text-xs font-bold text-slate2 uppercase tracking-wide mb-1.5 block">
-            Phone
+            Phone *
           </label>
           <input
             id="cf-phone"
             type="tel"
             {...register("phone")}
-            placeholder="+1 (555) 000-0000"
-            className="w-full px-4 py-3 rounded-xl border border-border2 text-base sm:text-sm text-ink-950 bg-white placeholder:text-slate2/50 focus:outline-brand transition-colors"
+            placeholder="+91 98765 43210"
+            className={`w-full px-4 py-3 rounded-xl border text-base sm:text-sm text-ink-950 bg-white placeholder:text-slate2/50 focus:outline-brand transition-colors ${
+              errors.phone ? "border-red-400 bg-red-50/20" : "border-border2"
+            }`}
           />
+          {errors.phone && (
+            <p className="text-xs text-red-600 mt-1.5 font-medium flex items-center gap-1">
+              <AlertCircle className="w-3.5 h-3.5" />
+              <span>{errors.phone.message}</span>
+            </p>
+          )}
         </div>
 
         {/* Service Required */}
-        <div>
+        <div className="sm:col-span-2">
           <span className="text-xs font-bold text-slate2 uppercase tracking-wide mb-2 block">
-            Service Required
+            Service Required *
           </span>
           <div id="cf-service" className="contact-service-chips" role="radiogroup" aria-label="Service Required">
-            {["Custom Software Development", "Web Development", "Mobile App Development", "UI/UX Design", "Cloud & DevOps", "AI & Automation"].map((service) => (
+            {["Custom Software Development", "Web Development", "Mobile App Development", "UI/UX Design", "Cloud & DevOps", "AI & Automation", "Other (Custom)"].map((service) => (
               <label key={service} className="contact-service-chip">
-                <input type="radio" value={service} {...register("service")} />
+                <input 
+                  type="radio" 
+                  value={service} 
+                  {...register("service")} 
+                  onChange={(e) => {
+                    setValue("service", service);
+                    setShowCustomService(service === "Other (Custom)");
+                  }}
+                />
                 <span>{service}</span>
               </label>
             ))}
           </div>
           {errors.service && <p className="text-xs text-red-600 mt-1.5 font-medium">{errors.service.message}</p>}
+          
+          {/* Custom Service Input */}
+          {showCustomService && (
+            <div className="mt-3">
+              <input
+                type="text"
+                {...register("customService")}
+                placeholder="Please specify your service requirement"
+                className="w-full px-4 py-3 rounded-xl border border-border2 text-base sm:text-sm text-ink-950 bg-white placeholder:text-slate2/50 focus:outline-brand transition-colors"
+              />
+            </div>
+          )}
         </div>
 
-        {/* Budget */}
-        <div>
-          <label htmlFor="cf-budget" className="text-xs font-bold text-slate2 uppercase tracking-wide mb-1.5 block">
-            Budget
+        {/* Budget Slider */}
+        <div className="sm:col-span-2">
+          <label htmlFor="cf-budget" className="text-xs font-bold text-slate2 uppercase tracking-wide mb-3 block">
+            Budget * <span className="text-brand font-normal normal-case">({formatINR(budgetValue)})</span>
           </label>
-          <select
-            id="cf-budget"
-            {...register("budget")}
-            className="w-full px-4 py-3 rounded-xl border border-border2 text-base sm:text-sm text-ink-950 bg-white focus:outline-brand transition-colors cursor-pointer"
-          >
-            <option>Under $10k</option>
-            <option>$10k – $50k</option>
-            <option>$50k – $150k</option>
-            <option>$150k+</option>
-          </select>
+          
+          <div className="space-y-3">
+            <input
+              id="cf-budget"
+              type="range"
+              min="10000"
+              max="10000000"
+              step="10000"
+              value={budgetValue}
+              onChange={handleBudgetChange}
+              className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-brand"
+              style={{
+                background: `linear-gradient(to right, #2563eb 0%, #2563eb ${((budgetValue - 10000) / (10000000 - 10000)) * 100}%, #e2e8f0 ${((budgetValue - 10000) / (10000000 - 10000)) * 100}%, #e2e8f0 100%)`
+              }}
+            />
+            
+            <div className="flex justify-between text-xs text-slate2">
+              <span>₹10K</span>
+              <span>₹25L</span>
+              <span>₹50L</span>
+              <span>₹75L</span>
+              <span>₹1Cr</span>
+            </div>
+          </div>
+          
+          {errors.budget && (
+            <p className="text-xs text-red-600 mt-1.5 font-medium flex items-center gap-1">
+              <AlertCircle className="w-3.5 h-3.5" />
+              <span>{errors.budget.message}</span>
+            </p>
+          )}
         </div>
       </div>
 
       {/* Message */}
       <div>
         <label htmlFor="cf-message" className="text-xs font-bold text-slate2 uppercase tracking-wide mb-1.5 block">
-          Message *
+          Message (Optional)
         </label>
         <textarea
           id="cf-message"
           rows={5}
           {...register("message")}
           placeholder="Briefly describe your objectives, timelines, and technical requirements..."
-          className={`w-full px-4 py-3 rounded-xl border text-base sm:text-sm text-ink-950 bg-white placeholder:text-slate2/50 focus:outline-brand resize-none transition-colors ${
-            errors.message ? "border-red-400 bg-red-50/20" : "border-border2"
-          }`}
+          className="w-full px-4 py-3 rounded-xl border border-border2 text-base sm:text-sm text-ink-950 bg-white placeholder:text-slate2/50 focus:outline-brand resize-none transition-colors"
         />
-        {errors.message && (
-          <p className="text-xs text-red-600 mt-1.5 font-medium flex items-center gap-1">
-            <AlertCircle className="w-3.5 h-3.5" />
-            <span>{errors.message.message}</span>
-          </p>
-        )}
       </div>
 
       {/* Submit Button */}
