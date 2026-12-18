@@ -39,12 +39,41 @@ export function ContactForm() {
   const onSubmit = async (data: ContactFormData) => {
     setStatus("submitting");
     try {
-      // Simulate real asynchronous submission
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      setStatus("success");
-      reset();
-    } catch {
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          access_key: "7ea1961a-0f8b-4dc8-bad4-46965982057e",
+          name: data.name,
+          company: data.company || "Not provided",
+          email: data.email,
+          phone: data.phone || "Not provided",
+          service: data.service,
+          budget: data.budget,
+          message: data.message,
+          subject: `New Contact Form Submission from ${data.name}`,
+          from_name: "WIFRIT Website",
+        }),
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        setStatus("success");
+        reset();
+        // Auto-hide success message after 5 seconds
+        setTimeout(() => setStatus("idle"), 5000);
+      } else {
+        throw new Error("Submission failed");
+      }
+    } catch (error) {
+      console.error("Form submission error:", error);
       setStatus("error");
+      // Auto-hide error message after 5 seconds
+      setTimeout(() => setStatus("idle"), 5000);
     }
   };
 
