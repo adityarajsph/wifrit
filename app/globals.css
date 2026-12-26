@@ -691,6 +691,12 @@ input[type="range"]::-moz-range-track {
   transform: rotate(180deg);
 }
 
+/* Portfolio image styling */
+.it-solutions-page img {
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+}
+
 /* Smooth animations */
 @keyframes fadeInUp {
   from {

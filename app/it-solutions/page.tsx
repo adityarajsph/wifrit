@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight, CheckCircle2, Sparkles, Star, Zap, TrendingUp, Shield } from "lucide-react";
 import { ContactForm } from "@/components/sections/ContactForm";
 import { SERVICES, PROJECTS, TESTIMONIALS, PROCESS, FAQS } from "@/lib/data";
@@ -307,44 +308,77 @@ export default function ITSolutionsPage() {
           </Reveal>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
-            {featuredProjects.map((project, index) => (
-              <Reveal key={project.slug} delay={index * 0.1}>
-                <Link
-                  href={`/portfolio/${project.slug}`}
-                  className="group block"
-                >
-                  <div className="relative overflow-hidden rounded-3xl mb-6 aspect-[4/3] shadow-lg shadow-slate-200/50 group-hover:shadow-2xl group-hover:shadow-slate-300/50 transition-all duration-500">
-                    <div
-                      className={`absolute inset-0 bg-gradient-to-br ${project.color} group-hover:scale-110 transition-transform duration-700`}
-                    />
-                    <div className="absolute inset-0 bg-black/5 group-hover:bg-black/0 transition-colors duration-500" />
-                    <div className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center">
-                      <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                        <TrendingUp className="w-8 h-8 text-white" />
+            {featuredProjects.map((project, index) => {
+              // Map project slugs to their screenshot filenames
+              const projectImages: Record<string, string> = {
+                'edumiles': '/edumiles.png',
+                'manpower-gateway': '/manpower.png',
+                'zenixu': '/zenixu.png'
+              };
+              
+              const imageSrc = projectImages[project.slug] || '';
+
+              return (
+                <Reveal key={project.slug} delay={index * 0.1}>
+                  <Link
+                    href={`/portfolio/${project.slug}`}
+                    className="group block"
+                  >
+                    <div className="relative overflow-hidden rounded-3xl mb-6 aspect-[4/3] bg-slate-100 shadow-lg shadow-slate-200/50 group-hover:shadow-2xl group-hover:shadow-slate-300/50 transition-all duration-500">
+                      {imageSrc ? (
+                        <>
+                          {/* Project Screenshot */}
+                          <Image
+                            src={imageSrc}
+                            alt={`${project.title} Screenshot`}
+                            fill
+                            sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                            className="object-cover object-top group-hover:scale-105 transition-transform duration-700"
+                            priority={index === 0}
+                          />
+                          {/* Gradient overlay on hover for better text readability */}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent opacity-80 group-hover:opacity-90 transition-opacity duration-500" />
+                        </>
+                      ) : (
+                        <>
+                          {/* Fallback gradient if image not found */}
+                          <div
+                            className={`absolute inset-0 bg-gradient-to-br ${project.color} group-hover:scale-110 transition-transform duration-700`}
+                          />
+                          <div className="absolute inset-0 bg-black/5 group-hover:bg-black/0 transition-colors duration-500" />
+                        </>
+                      )}
+                      
+                      {/* Content overlay */}
+                      <div className="absolute inset-0 flex flex-col items-start justify-end p-6 text-left">
+                        <div className="w-12 h-12 rounded-xl bg-white/90 backdrop-blur-sm flex items-center justify-center mb-3 group-hover:scale-110 group-hover:bg-brand transition-all shadow-lg">
+                          <TrendingUp className="w-6 h-6 text-brand group-hover:text-white transition-colors" />
+                        </div>
+                        <h3 className="font-display font-800 text-2xl text-white drop-shadow-lg mb-2">
+                          {project.title}
+                        </h3>
+                        <p className="text-xs font-semibold text-white/90 uppercase tracking-wider">
+                          {project.cat}
+                        </p>
                       </div>
-                      <h3 className="font-display font-800 text-3xl text-white drop-shadow-lg">
+                    </div>
+                    
+                    <div className="space-y-3 px-2">
+                      <h4 className="font-display font-700 text-xl text-ink-950 group-hover:text-brand transition-colors leading-snug">
                         {project.title}
-                      </h3>
+                      </h4>
+                      <p className="text-sm text-slate-600 leading-relaxed">
+                        {project.desc}
+                      </p>
+                      <div className="flex items-center gap-2 text-brand font-semibold text-sm pt-2">
+                        <span>View Case Study</span>
+                        <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                      </div>
                     </div>
-                  </div>
-                  <div className="space-y-3 px-2">
-                    <p className="text-xs font-bold text-brand uppercase tracking-wider">
-                      {project.cat}
-                    </p>
-                    <h4 className="font-display font-700 text-xl text-ink-950 group-hover:text-brand transition-colors leading-snug">
-                      {project.title}
-                    </h4>
-                    <p className="text-sm text-slate-600 leading-relaxed">
-                      {project.desc}
-                    </p>
-                    <div className="flex items-center gap-2 text-brand font-semibold text-sm pt-2">
-                      <span>View Case Study</span>
-                      <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                    </div>
-                  </div>
-                </Link>
-              </Reveal>
-            ))}
+                  </Link>
+                </Reveal>
+              );
+            })}
           </div>
 
           <Reveal delay={0.4}>
